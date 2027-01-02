@@ -1,0 +1,25 @@
+# Riunisce i video divisi in parti (GitHub accetta file sotto i 100 MB) e li mette in una «release», dove un file arriva a 2 GB.
+# Il video non viene ricompresso: le parti si riattaccano e l'impronta deve essere quella dell'originale, se no si ferma.
+# Prova del 2/1/2027, con il sì di Fabrizio (12:28).
+name: Unisci i video grandi
+on:
+  push:
+    branches: [prova-file-grandi]
+permissions:
+  contents: write
+jobs:
+  unisci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Riattacca le parti e controlla l'impronta
+        run: |
+          mkdir uniti
+          for d in parti/*/; do cat "$d"parte-* > "uniti/$(basename "$d")"; done
+          cd uniti && ls -la && sha256sum -c ../impronte.txt
+      - name: Mette i file nella release di prova
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view prova-file-grandi >/dev/null 2>&1 || gh release create prova-file-grandi --target "$GITHUB_SHA" --prerelease --title "Prova file grandi" --notes "Prova tecnica."
+          gh release upload prova-file-grandi uniti/* --clobber
